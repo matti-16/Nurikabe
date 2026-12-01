@@ -7,14 +7,13 @@ WIDTH, HEIGHT = 500, 500
 
 def update():
     difficulty = menu.selected
-    if difficulty == None:
+    if difficulty is None:
         menu.draw(WIDTH, HEIGHT)
-    elif difficulty == "Easy":
-        level.draw_level("Easy", WIDTH, HEIGHT)
-    elif difficulty == "Medium":
-        level.draw_level("Medium", WIDTH, HEIGHT)
-    elif difficulty == "Hard":
-        level.draw_level("Hard", WIDTH, HEIGHT)
+    else:
+        level.draw_level(difficulty, WIDTH, HEIGHT)
+        if g.key_pressed("Escape"):
+            menu.selected = None
+            level.reset()
 
 
 g.init_canvas((WIDTH, HEIGHT))
