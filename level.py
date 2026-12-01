@@ -72,24 +72,24 @@ def check():
     land = {(r, c) for r in range(n) for c in range(n) if (r, c) not in sea}
 
     if not sea:
-        return "Non hai colorato nessuna cella di mare"
+        return "You haven't shaded any sea cells"
     if region(next(iter(sea)), sea, n) != sea:
-        return "Il mare non e' tutto collegato"
+        return "The sea is not all connected"
     for r in range(n - 1):
         for c in range(n - 1):
             if {(r, c), (r + 1, c), (r, c + 1), (r + 1, c + 1)} <= sea:
-                return "C'e' un quadrato 2x2 di mare"
+                return "There is a 2x2 block of sea"
     remaining = set(land)
     while remaining:
         island = region(next(iter(remaining)), land, n)
         remaining -= island
         numbers = [clues[r][c] for r, c in island if clues[r][c] > 0]
         if len(numbers) == 0:
-            return "C'e' un'isola senza numero"
+            return "There is an island without a number"
         if len(numbers) > 1:
-            return "C'e' un'isola con piu' di un numero"
+            return "There is an island with more than one number"
         if numbers[0] != len(island):
-            return f"L'isola del {numbers[0]} ha {len(island)} celle"
+            return f"The island of {numbers[0]} has {len(island)} cells"
     return ""
 
 
@@ -142,14 +142,14 @@ def draw_level(name, width, height):
     g.set_color(BLACK, 2)
     g.draw_rect((bx, by), (bw, bh))
     g.set_color(WHITE if hovered else BLACK)
-    g.draw_text("Invia", (bx + bw // 2, by + bh // 2), 26)
+    g.draw_text("Check", (bx + bw // 2, by + bh // 2), 26)
 
     if solved:
         g.set_color(GREEN)
-        g.draw_text("Corretto! Hai risolto il puzzle", (width // 2, height - 22), 22)
+        g.draw_text("Correct! You solved the puzzle", (width // 2, height - 22), 22)
     elif message:
         g.set_color(RED)
         g.draw_text(message, (width // 2, height - 22), 22)
     else:
         g.set_color(BLACK)
-        g.draw_text("N: nuovo puzzle - Esc: menu", (width // 2, height - 22), 20)
+        g.draw_text("N: new puzzle - Esc: menu", (width // 2, height - 22), 20)
