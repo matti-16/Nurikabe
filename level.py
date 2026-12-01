@@ -1,8 +1,7 @@
 from lib import g2d as g
 import generator
 
-# per ogni livello: lato della griglia, numeri (dimensioni delle isole) che
-# possono uscire, secondi dedicati a cercare un puzzle con soluzione unica
+# lato della griglia, numeri possibili, secondi per cercare la soluzione unica
 LEVELS = {
     "Easy":   {"size": 5,  "numbers": [1, 2, 3],          "seconds": 2},
     "Medium": {"size": 7,  "numbers": [1, 2, 3, 4, 5],    "seconds": 3},
@@ -16,15 +15,15 @@ GREEN = (40, 150, 70)
 RED = (200, 50, 50)
 BLUE = (70, 130, 180)
 
-BUTTON = (190, 418, 120, 40)   # x, y, larghezza, altezza del pulsante "Invia"
+BUTTON = (190, 418, 120, 40)   # x, y, larghezza, altezza
 
-UNKNOWN, SEA, DOT = 0, 1, 2    # stati delle celle senza numero
+UNKNOWN, SEA, DOT = 0, 1, 2
 
-current = None   # nome del livello in corso
-clues = None     # griglia con i numeri
-state = None     # stato di ogni cella scelto dal giocatore
+current = None
+clues = None
+state = None
 solved = False
-message = ""     # esito dell'ultimo invio
+message = ""
 
 
 def reset():
@@ -56,7 +55,6 @@ def neighbors(r, c, n):
 
 
 def region(start_cell, cells, n):
-    """Tutte le celle di `cells` collegate a start_cell."""
     seen = {start_cell}
     stack = [start_cell]
     while stack:
@@ -69,7 +67,6 @@ def region(start_cell, cells, n):
 
 
 def check():
-    """Controlla la griglia. Restituisce "" se è corretta, altrimenti l'errore."""
     n = len(clues)
     sea = {(r, c) for r in range(n) for c in range(n) if state[r][c] == SEA}
     land = {(r, c) for r in range(n) for c in range(n) if (r, c) not in sea}
@@ -99,7 +96,7 @@ def check():
 def draw_level(name, width, height):
     global solved, message
     if current != name or g.key_pressed("n"):
-        start(name)                      # nuovo puzzle (anche premendo N)
+        start(name)
 
     n = len(clues)
     cell = min(width - 40, height - 165) // n
@@ -111,19 +108,17 @@ def draw_level(name, width, height):
     on_cell = 0 <= row < n and 0 <= col < n and clues[row][col] == 0
 
     if not solved:
-        # click sulle celle: sinistro = mare/puntino/vuoto, destro = puntino
+        # sinistro: vuoto -> mare -> puntino, destro: puntino
         if on_cell and g.mouse_clicked():
             state[row][col] = (state[row][col] + 1) % 3
             message = ""
         elif on_cell and g.mouse_right_clicked():
             state[row][col] = UNKNOWN if state[row][col] == DOT else DOT
             message = ""
-        # click sul pulsante "Invia"
         elif contains(mouse, BUTTON) and g.mouse_clicked():
             message = check()
             solved = message == ""
 
-    # ---- disegno ----
     g.clear_canvas(WHITE)
     g.set_color(BLACK)
     g.draw_text(f"{name} - {n}x{n}", (width // 2, 35), 32)
@@ -140,7 +135,6 @@ def draw_level(name, width, height):
             elif state[r][c] == DOT:
                 g.draw_circle((x + cell // 2, y + cell // 2), cell // 10)
 
-    # pulsante "Invia" (blu quando il mouse ci passa sopra)
     bx, by, bw, bh = BUTTON
     hovered = contains(mouse, BUTTON) and not solved
     g.set_color(BLUE if hovered else GRAY)
@@ -148,15 +142,14 @@ def draw_level(name, width, height):
     g.set_color(BLACK, 2)
     g.draw_rect((bx, by), (bw, bh))
     g.set_color(WHITE if hovered else BLACK)
-    g.draw_text("Check", (bx + bw // 2, by + bh // 2), 26)
+    g.draw_text("Invia", (bx + bw // 2, by + bh // 2), 26)
 
-    # esito / istruzioni
     if solved:
         g.set_color(GREEN)
-        g.draw_text("Correct! You have solved the puzzle", (width // 2, height - 22), 22)
+        g.draw_text("Corretto! Hai risolto il puzzle", (width // 2, height - 22), 22)
     elif message:
         g.set_color(RED)
         g.draw_text(message, (width // 2, height - 22), 22)
     else:
         g.set_color(BLACK)
-        g.draw_text("N: new puzzle - Esc: menu", (width // 2, height - 22), 20)
+        g.draw_text("N: nuovo puzzle - Esc: menu", (width // 2, height - 22), 20)

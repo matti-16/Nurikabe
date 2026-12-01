@@ -1,10 +1,3 @@
-"""Generatore di puzzle Nurikabe.
-
-Idea: prima si costruisce a caso una SOLUZIONE valida (isole + mare),
-poi si mette un solo numero dentro ogni isola. Il numero è la dimensione
-dell'isola. Infine (se c'è tempo) si controlla che il puzzle abbia una
-sola soluzione, così il giocatore non deve tirare a indovinare.
-"""
 import random
 import time
 
@@ -17,7 +10,6 @@ def neighbors(r, c, n):
 
 
 def connected(cells, n):
-    """True se tutte le celle dell'insieme sono collegate tra loro."""
     if not cells:
         return False
     first = next(iter(cells))
@@ -32,7 +24,6 @@ def connected(cells, n):
 
 
 def connected_within(targets, allowed, n):
-    """True se tutte le celle `targets` si raggiungono passando per `allowed`."""
     first = next(iter(targets))
     seen, stack = {first}, [first]
     while stack:
@@ -45,12 +36,10 @@ def connected_within(targets, allowed, n):
 
 
 def has_pool(sea, n):
-    """True se nel mare c'è almeno un quadrato 2x2."""
     return bool(pool_cells(sea, n))
 
 
 def pool_cells(sea, n):
-    """Celle che fanno parte di qualche quadrato 2x2 di mare."""
     cells = set()
     for r in range(n - 1):
         for c in range(n - 1):
@@ -61,8 +50,6 @@ def pool_cells(sea, n):
 
 
 def try_island(start, land, all_cells, n, numbers):
-    """Prova a far crescere un'isola da `start`. Restituisce la forma o None."""
-    # una nuova isola non può toccare quelle già esistenti
     if start in land or any(q in land for q in neighbors(*start, n)):
         return None
     size = random.choice(numbers)
@@ -76,15 +63,14 @@ def try_island(start, land, all_cells, n, numbers):
         shape.add(random.choice(options))
     if len(shape) not in numbers:
         return None
-    if not connected(all_cells - land - shape, n):   # il mare deve restare unito
+    if not connected(all_cells - land - shape, n):
         return None
     return shape
 
 
 def grow_island(cell, islands, land, all_cells, n, numbers):
-    """Aggiunge `cell` all'unica isola che tocca, se le regole lo permettono."""
     touching = [isl for isl in islands if any(q in isl for q in neighbors(*cell, n))]
-    if len(touching) != 1:          # nessuna isola vicina, o due (si fonderebbero)
+    if len(touching) != 1:
         return
     isl = touching[0]
     if len(isl) + 1 not in numbers:
@@ -96,11 +82,10 @@ def grow_island(cell, islands, land, all_cells, n, numbers):
 
 
 def random_solution(n, numbers):
-    """Costruisce una lista di isole (insiemi di celle) valida."""
+    # isole sparse a caso, poi si rompono i quadrati 2x2 di mare rimasti
     all_cells = {(r, c) for r in range(n) for c in range(n)}
     while True:
         land, islands = set(), []
-        # 1) isole sparse a caso
         order = list(all_cells)
         random.shuffle(order)
         for start in order[: n * n // 3]:
@@ -108,8 +93,6 @@ def random_solution(n, numbers):
             if shape:
                 land |= shape
                 islands.append(shape)
-        # 2) finché ci sono quadrati 2x2 di mare, prova a romperli:
-        #    con una nuova isola oppure allargando un'isola vicina
         for _ in range(300):
             pools = pool_cells(all_cells - land, n)
             if not pools:
@@ -121,13 +104,9 @@ def random_solution(n, numbers):
                 islands.append(shape)
             else:
                 grow_island(cell, islands, land, all_cells, n, numbers)
-        # non ci siamo riusciti: si ricomincia da capo
 
-
-# ---------- controllo della soluzione unica ----------
 
 def island_shapes(clue, size, n, forbidden):
-    """Tutte le forme possibili di un'isola di `size` celle che parte da `clue`."""
     result, stack, seen = set(), [frozenset([clue])], set()
     while stack:
         shape = stack.pop()
@@ -145,8 +124,7 @@ def island_shapes(clue, size, n, forbidden):
 
 
 def count_solutions(n, clues, deadline):
-    """Cerca le soluzioni (al massimo 2) e restituisce la lista delle terre trovate.
-    Lancia TimeoutError se ci mette troppo."""
+    # backtracking: si ferma appena trova 2 soluzioni
     clue_cells = set(clues)
     options = {}
     for cell, size in clues.items():
@@ -169,20 +147,16 @@ def count_solutions(n, clues, deadline):
             if connected(sea, n) and not has_pool(sea, n):
                 found.append(land)
             return
-        # forme ancora possibili per ogni numero non ancora piazzato
         possible = {k: [s for s in options[k] if not (s & land or s & blocked)]
                     for k in todo}
         if any(not p for p in possible.values()):
-            return                           # un numero non ha più spazio
-        # ogni quadrato 2x2 deve poter contenere almeno una cella di terra
+            return
         reachable = set(land).union(*(s for p in possible.values() for s in p))
         if any(not (sq & reachable) for sq in squares):
             return
-        # le celle che saranno sicuramente mare devono potersi ancora collegare
         sure_sea = all_cells - reachable
         if sure_sea and not connected_within(sure_sea, all_cells - land, n):
             return
-        # si sceglie il numero con meno possibilità (sbaglia prima, se deve)
         k = min(todo, key=lambda x: len(possible[x]))
         for shape in possible[k]:
             border = {q for p in shape for q in neighbors(*p, n)} - shape
@@ -192,21 +166,16 @@ def count_solutions(n, clues, deadline):
     return found
 
 
-# ---------- funzione principale ----------
-
 def generate(n, numbers, seconds=3.0):
-    """Restituisce una griglia n x n con 0 (vuoto) e numeri (indizi).
-
-    Prova per `seconds` secondi a trovare un puzzle con soluzione unica;
-    se non ci riesce, restituisce comunque un puzzle valido.
-    """
+    # cerca un puzzle con soluzione unica per `seconds` secondi,
+    # poi si accontenta di un puzzle valido
     deadline = time.time() + seconds
     while True:
         islands = random_solution(n, numbers)
         clues = {random.choice(sorted(isl)): isl for isl in islands}
         grid = make_grid(n, clues)
         if time.time() >= deadline:
-            return grid                  # tempo finito (o seconds=0): va bene così
+            return grid
         for _ in range(15):
             grid = make_grid(n, clues)
             try:
@@ -215,9 +184,8 @@ def generate(n, numbers, seconds=3.0):
             except TimeoutError:
                 return grid
             if len(solutions) == 1:
-                return grid              # soluzione unica: perfetto
-            # due soluzioni diverse: le isole nella zona "ambigua"
-            # ricevono il numero in un'altra cella e si riprova
+                return grid
+            # due soluzioni: si spostano i numeri nella zona ambigua
             diff = solutions[0] ^ solutions[1]
             zone = diff | {q for p in diff for q in neighbors(*p, n)}
             clues = {(random.choice(sorted(isl)) if isl & zone else cell): isl
