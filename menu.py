@@ -28,14 +28,13 @@ def draw(width=WIDTH, height=HEIGHT):
 
     g.set_color(BLACK)
     g.draw_text("NURIKABE", (width // 2, 95), 48)
-    g.draw_text("Seleziona la difficolta", (width // 2, 145), 24)
 
     if g.mouse_clicked():
         mouse = g.mouse_pos()
         for difficulty, rect in DIFFICULTIES:
             if contains(mouse, rect):
                 selected = difficulty
-                print(f"Difficolta selezionata: {difficulty}")
+                print(f"Difficulty selected: {difficulty}")
 
     mouse = g.mouse_pos()
     for difficulty, rect in DIFFICULTIES:
