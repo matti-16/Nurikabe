@@ -15,30 +15,40 @@ GREEN = (40, 150, 70)
 RED = (200, 50, 50)
 BLUE = (70, 130, 180)
 
-BUTTON = (190, 418, 120, 40)   # x, y, larghezza, altezza
+SUBMIT = (85, 418, 150, 40)      # x, y, larghezza, altezza
+SOLUTION = (265, 418, 150, 40)
 
 UNKNOWN, SEA, DOT = 0, 1, 2
 
 current = None
 clues = None
 state = None
+solution = None
 solved = False
+shown = False
 message = ""
 
 
 def reset():
-    global current, clues, state, solved, message
-    current, clues, state, solved, message = None, None, None, False, ""
+    global current, clues, state, solved, shown, message
+    current, clues, state, solved, shown, message = None, None, None, False, False, ""
 
 
 def start(name):
-    global current, clues, state, solved, message
+    global current, clues, state, solution, solved, shown, message
     current = name
     cfg = LEVELS[name]
-    clues = generator.generate(cfg["size"], cfg["numbers"], cfg["seconds"])
+    clues, solution = generator.generate(cfg["size"], cfg["numbers"], cfg["seconds"])
     n = len(clues)
     state = [[UNKNOWN] * n for _ in range(n)]
-    solved, message = False, ""
+    solved, shown, message = False, False, ""
+
+
+def show_solution():
+    n = len(clues)
+    for r in range(n):
+        for c in range(n):
+            state[r][c] = DOT if (r, c) in solution else SEA
 
 
 def contains(pos, rect):
@@ -93,8 +103,19 @@ def check():
     return ""
 
 
+def draw_button(text, rect, mouse, active):
+    x, y, w, h = rect
+    hovered = active and contains(mouse, rect)
+    g.set_color(BLUE if hovered else GRAY)
+    g.draw_rect((x, y), (w, h))
+    g.set_color(BLACK, 2)
+    g.draw_rect((x, y), (w, h))
+    g.set_color(WHITE if hovered else BLACK)
+    g.draw_text(text, (x + w // 2, y + h // 2), 22)
+
+
 def draw_level(name, width, height):
-    global solved, message
+    global solved, shown, message
     if current != name or g.key_pressed("n"):
         start(name)
 
@@ -107,7 +128,7 @@ def draw_level(name, width, height):
     col, row = (mouse[0] - start_x) // cell, (mouse[1] - start_y) // cell
     on_cell = 0 <= row < n and 0 <= col < n and clues[row][col] == 0
 
-    if not solved:
+    if not solved and not shown:
         # sinistro: vuoto -> mare -> puntino, destro: puntino
         if on_cell and g.mouse_clicked():
             state[row][col] = (state[row][col] + 1) % 3
@@ -115,9 +136,12 @@ def draw_level(name, width, height):
         elif on_cell and g.mouse_right_clicked():
             state[row][col] = UNKNOWN if state[row][col] == DOT else DOT
             message = ""
-        elif contains(mouse, BUTTON) and g.mouse_clicked():
+        elif contains(mouse, SUBMIT) and g.mouse_clicked():
             message = check()
             solved = message == ""
+        elif contains(mouse, SOLUTION) and g.mouse_clicked():
+            show_solution()
+            shown = True
 
     g.clear_canvas(WHITE)
     g.set_color(BLACK)
@@ -135,16 +159,14 @@ def draw_level(name, width, height):
             elif state[r][c] == DOT:
                 g.draw_circle((x + cell // 2, y + cell // 2), cell // 10)
 
-    bx, by, bw, bh = BUTTON
-    hovered = contains(mouse, BUTTON) and not solved
-    g.set_color(BLUE if hovered else GRAY)
-    g.draw_rect((bx, by), (bw, bh))
-    g.set_color(BLACK, 2)
-    g.draw_rect((bx, by), (bw, bh))
-    g.set_color(WHITE if hovered else BLACK)
-    g.draw_text("Check", (bx + bw // 2, by + bh // 2), 26)
+    active = not solved and not shown
+    draw_button("Check", SUBMIT, mouse, active)
+    draw_button("View solution", SOLUTION, mouse, active)
 
-    if solved:
+    if shown:
+        g.set_color(BLUE)
+        g.draw_text("Solution shown - N: new puzzle", (width // 2, height - 22), 22)
+    elif solved:
         g.set_color(GREEN)
         g.draw_text("Correct! You solved the puzzle", (width // 2, height - 22), 22)
     elif message:

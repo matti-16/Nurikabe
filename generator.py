@@ -168,23 +168,25 @@ def count_solutions(n, clues, deadline):
 
 def generate(n, numbers, seconds=3.0):
     # cerca un puzzle con soluzione unica per `seconds` secondi,
-    # poi si accontenta di un puzzle valido
+    # poi si accontenta di un puzzle valido.
+    # Restituisce (griglia con i numeri, insieme delle celle di terra della soluzione)
     deadline = time.time() + seconds
     while True:
         islands = random_solution(n, numbers)
+        land = set().union(*islands)
         clues = {random.choice(sorted(isl)): isl for isl in islands}
         grid = make_grid(n, clues)
         if time.time() >= deadline:
-            return grid
+            return grid, land
         for _ in range(15):
             grid = make_grid(n, clues)
             try:
                 solutions = count_solutions(n, {k: len(v) for k, v in clues.items()},
                                             deadline)
             except TimeoutError:
-                return grid
+                return grid, land
             if len(solutions) == 1:
-                return grid
+                return grid, land
             # due soluzioni: si spostano i numeri nella zona ambigua
             diff = solutions[0] ^ solutions[1]
             zone = diff | {q for p in diff for q in neighbors(*p, n)}
@@ -200,5 +202,6 @@ def make_grid(n, clues):
 
 
 if __name__ == "__main__":
-    for row in generate(7, [1, 2, 3, 4, 5]):
+    grid, land = generate(7, [1, 2, 3, 4, 5])
+    for row in grid:
         print(" ".join(str(v) if v else "." for v in row))
