@@ -26,6 +26,7 @@ state = None
 solution = None
 solved = False
 shown = False
+score = 0
 message = ""
 
 
@@ -115,7 +116,7 @@ def draw_button(text, rect, mouse, active):
 
 
 def draw_level(name, width, height):
-    global solved, shown, message
+    global solved, shown, message, score
     if current != name or g.key_pressed("n"):
         start(name)
 
@@ -139,13 +140,17 @@ def draw_level(name, width, height):
         elif contains(mouse, SUBMIT) and g.mouse_clicked():
             message = check()
             solved = message == ""
+            if solved:
+                score += 2
         elif contains(mouse, SOLUTION) and g.mouse_clicked():
             show_solution()
             shown = True
+            score -= 2
 
     g.clear_canvas(WHITE)
     g.set_color(BLACK)
     g.draw_text(f"{name} - {n}x{n}", (width // 2, 35), 32)
+    g.draw_text(f"Score: {score}", (width - 60, 35), 20)
 
     for r in range(n):
         for c in range(n):
@@ -165,10 +170,10 @@ def draw_level(name, width, height):
 
     if shown:
         g.set_color(BLUE)
-        g.draw_text("Solution shown - N: new puzzle", (width // 2, height - 22), 22)
+        g.draw_text("Solution shown (-2) - N: new puzzle", (width // 2, height - 22), 22)
     elif solved:
         g.set_color(GREEN)
-        g.draw_text("Correct! You solved the puzzle", (width // 2, height - 22), 22)
+        g.draw_text("Correct! You solved the puzzle (+2)", (width // 2, height - 22), 22)
     elif message:
         g.set_color(RED)
         g.draw_text(message, (width // 2, height - 22), 22)
