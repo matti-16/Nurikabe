@@ -1,6 +1,6 @@
-from src.lib import g2d as g
-from src import menu
-from src import level
+from lib.fondinfo import g2d as g
+from lib import menu
+from lib import level
 
 WIDTH, HEIGHT = 500, 500
 

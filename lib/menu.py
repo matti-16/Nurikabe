@@ -1,4 +1,4 @@
-from lib import g2d as g
+from lib.fondinfo import g2d as g
 
 WIDTH, HEIGHT = 500, 500
 WHITE = (255, 255, 255)

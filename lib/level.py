@@ -1,5 +1,6 @@
 from lib.fondinfo import g2d as g
 from lib import generator
+from enums.game_enums import Colors, Btn_sizes, Cell_type
 
 # lato della griglia, numeri possibili, secondi per cercare la soluzione unica
 LEVELS = {
@@ -7,18 +8,6 @@ LEVELS = {
     "Medium": {"size": 7,  "numbers": [1, 2, 3, 4, 5],    "seconds": 3},
     "Hard":   {"size": 10, "numbers": [1, 2, 3, 4, 5, 6], "seconds": 0},
 }
-
-WHITE = (255, 255, 255)
-BLACK = (30, 30, 30)
-GRAY = (220, 220, 220)
-GREEN = (40, 150, 70)
-RED = (200, 50, 50)
-BLUE = (70, 130, 180)
-
-SUBMIT = (85, 418, 150, 40)      # x, y, larghezza, altezza
-SOLUTION = (265, 418, 150, 40)
-
-UNKNOWN, SEA, DOT = 0, 1, 2
 
 current = None
 clues = None
@@ -41,7 +30,7 @@ def start(name):
     cfg = LEVELS[name]
     clues, solution = generator.generate(cfg["size"], cfg["numbers"], cfg["seconds"])
     n = len(clues)
-    state = [[UNKNOWN] * n for _ in range(n)]
+    state = [[Cell_type.MPT.value] * n for _ in range(n)]
     solved, shown, message = False, False, ""
 
 
@@ -49,7 +38,7 @@ def show_solution():
     n = len(clues)
     for r in range(n):
         for c in range(n):
-            state[r][c] = DOT if (r, c) in solution else SEA
+            state[r][c] = Cell_type.DOT.value if (r, c) in solution else Cell_type.SEA.value
 
 
 def contains(pos, rect):
@@ -79,7 +68,7 @@ def region(start_cell, cells, n):
 
 def check():
     n = len(clues)
-    sea = {(r, c) for r in range(n) for c in range(n) if state[r][c] == SEA}
+    sea = {(r, c) for r in range(n) for c in range(n) if state[r][c] == Cell_type.SEA.value}
     land = {(r, c) for r in range(n) for c in range(n) if (r, c) not in sea}
 
     if not sea:
@@ -107,11 +96,11 @@ def check():
 def draw_button(text, rect, mouse, active):
     x, y, w, h = rect
     hovered = active and contains(mouse, rect)
-    g.set_color(BLUE if hovered else GRAY)
+    g.set_color(Colors.BLUE.value if hovered else Colors.GRAY.value)
     g.draw_rect((x, y), (w, h))
-    g.set_color(BLACK, 2)
+    g.set_color(Colors.BLACK.value, 2)
     g.draw_rect((x, y), (w, h))
-    g.set_color(WHITE if hovered else BLACK)
+    g.set_color(Colors.WHITE.value if hovered else Colors.BLACK.value)
     g.draw_text(text, (x + w // 2, y + h // 2), 22)
 
 
@@ -135,48 +124,48 @@ def draw_level(name, width, height):
             state[row][col] = (state[row][col] + 1) % 3
             message = ""
         elif on_cell and g.mouse_right_clicked():
-            state[row][col] = UNKNOWN if state[row][col] == DOT else DOT
+            state[row][col] = Cell_type.MPT.value if state[row][col] == Cell_type.DOT.value else Cell_type.DOT.value
             message = ""
-        elif contains(mouse, SUBMIT) and g.mouse_clicked():
+        elif contains(mouse, Btn_sizes.SUBMIT.value) and g.mouse_clicked():
             message = check()
             solved = message == ""
             if solved:
                 score += 2
-        elif contains(mouse, SOLUTION) and g.mouse_clicked():
+        elif contains(mouse, Btn_sizes.SOLUTION.value) and g.mouse_clicked():
             show_solution()
             shown = True
             score -= 2
 
-    g.clear_canvas(WHITE)
-    g.set_color(BLACK)
+    g.clear_canvas()
+    g.set_color(Colors.BLACK.value)
     g.draw_text(f"{name} - {n}x{n}", (width // 2, 35), 32)
     g.draw_text(f"Score: {score}", (width - 60, 35), 20)
 
     for r in range(n):
         for c in range(n):
             x, y = start_x + c * cell, start_y + r * cell
-            g.set_color(BLACK if state[r][c] == SEA else GRAY)
+            g.set_color(Colors.BLACK.value if state[r][c] == Cell_type.SEA.value else Colors.GRAY.value)
             g.draw_rect((x, y), (cell, cell))
-            g.set_color(BLACK, 2)
+            g.set_color(Colors.BLACK.value, 2)
             g.draw_rect((x, y), (cell, cell))
             if clues[r][c] > 0:
                 g.draw_text(str(clues[r][c]), (x + cell // 2, y + cell // 2), cell * 2 // 3)
-            elif state[r][c] == DOT:
+            elif state[r][c] == Cell_type.DOT.value:
                 g.draw_circle((x + cell // 2, y + cell // 2), cell // 10)
 
     active = not solved and not shown
-    draw_button("Check", SUBMIT, mouse, active)
-    draw_button("View solution", SOLUTION, mouse, active)
+    draw_button("Check", Btn_sizes.SUBMIT.value, mouse, active)
+    draw_button("View solution", Btn_sizes.SOLUTION.value, mouse, active)
 
     if shown:
-        g.set_color(BLUE)
+        g.set_color(Colors.BLUE.value)
         g.draw_text("Solution shown (-2) - N: new puzzle", (width // 2, height - 22), 22)
     elif solved:
-        g.set_color(GREEN)
+        g.set_color(Colors.GREEN.value)
         g.draw_text("Correct! You solved the puzzle (+2)", (width // 2, height - 22), 22)
     elif message:
-        g.set_color(RED)
+        g.set_color(Colors.RED.value)
         g.draw_text(message, (width // 2, height - 22), 22)
     else:
-        g.set_color(BLACK)
+        g.set_color(Colors.BLACK.value)
         g.draw_text("N: new puzzle - Esc: menu", (width // 2, height - 22), 20)
