@@ -1,5 +1,5 @@
-from lib import g2d as g
-import generator
+from lib.fondinfo import g2d as g
+from lib import generator
 
 # lato della griglia, numeri possibili, secondi per cercare la soluzione unica
 LEVELS = {
