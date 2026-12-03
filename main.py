@@ -1,20 +1,8 @@
-from lib import g2d as g
-import menu
-import level
+from src.game_engine import Game
 
-WIDTH, HEIGHT = 500, 500
+def main(): 
+    game = Game(1)
+    game.start()
 
-
-def update():
-    difficulty = menu.selected
-    if difficulty is None:
-        menu.draw(WIDTH, HEIGHT)
-    else:
-        level.draw_level(difficulty, WIDTH, HEIGHT)
-        if g.key_pressed("Escape"):
-            menu.selected = None
-            level.reset()
-
-
-g.init_canvas((WIDTH, HEIGHT))
-g.main_loop(update, 30)
+if __name__ == "__main__":
+    main()
