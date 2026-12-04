@@ -179,10 +179,20 @@ class NurikabeGui(BoardGameGui):
         
         last = text[-1:]
         if cols == 1 and last in self._annots:
-            color, stroke = self._annots[last]
-            set_color(color, stroke)
-            draw_circle((x * cell_width + cell_width / 2, y * cell_height + cell_width / 2), min(cell_width, cell_height) / 2 - 2)
             text = text[:-1]
+            if last == "#":
+                set_color(Colors.BLACK.value)
+                draw_rect(
+                    (x * cell_width + 1, y * cell_height + 1),
+                    (cell_width - 2, cell_height - 2),
+                )
+            else:
+                color, stroke = self._annots[last]
+                set_color(color, stroke)
+                draw_circle(
+                    (x * cell_width + cell_width / 2, y * cell_height + cell_width / 2),
+                    min(cell_width, cell_height) / 2 - 2,
+                )
         
         chars = max(1, len(text))
         fsize = min(0.75 * cell_height, 1.5 * cols * cell_width / chars)
