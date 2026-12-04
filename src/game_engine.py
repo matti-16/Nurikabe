@@ -159,7 +159,6 @@ class NurikabeGame(BoardGame):
         return ""
 
 
-# TODO Funzioni tick, write e update_buttons in BoardGameGui preimplementate (da gestire)
 class NurikabeGui(BoardGameGui):
     def __init__(self, game: NurikabeGame):
         super().__init__(game)
