@@ -21,7 +21,7 @@ class Menu():
     def reset(self):
         self._selected = None
 
-    def _isin(pos: tuple[int, int], rect: tuple[int, int, int, int]) -> bool:
+    def _isin(self, pos: tuple[int, int], rect: tuple[int, int, int, int]) -> bool:
         x, y = pos
         rx, ry, rw, rh = rect
         return rx <= x <= rx + rw and ry <= y <= ry + rh
