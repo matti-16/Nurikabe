@@ -1,24 +1,14 @@
+import sys
+sys.path.append("src/lib")
+from src.lib import g2d
 from src.game_engine import NurikabeGui, NurikabeGame
-from src.lib.g2d import main_loop
-# TODO Sistemare main e incapsulare in classi oggetto
-
-# def update():
-#     difficulty = menu.selected
-#     if difficulty is None:
-#         menu.draw(WIDTH, HEIGHT)
-#     else:
-#         level.draw_level(difficulty, WIDTH, HEIGHT)
-#         if g.key_pressed("Escape"):
-#             menu.selected = None
-#             level.reset()
-
-# g.init_canvas((WIDTH, HEIGHT))
-# g.main_loop(update, 30)
+from enums.game_enums import Game_sizes
 
 def main():
+    g2d.init_canvas(Game_sizes.size.value)
     game = NurikabeGame()
     gui = NurikabeGui(game)
-    main_loop(gui.tick)
+    g2d.main_loop(gui.tick)
 
 if __name__ == "__main__":
     main()

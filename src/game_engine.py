@@ -1,7 +1,9 @@
-from enums.game_enums import Cell_type
+from enums.game_enums import Cell_type, Game_sizes, Colors
 from src import generator
 from src.lib.boardgame import BoardGame
 from src.lib.boardgamegui import BoardGameGui
+from src.lib.g2d import *
+from src.menu import Menu
 
 LEVELS = {
     "Easy": {"size": 5, "numbers": [1, 2, 3], "seconds": 2},
@@ -161,4 +163,63 @@ class NurikabeGame(BoardGame):
 
 class NurikabeGui(BoardGameGui):
     def __init__(self, game: NurikabeGame):
-        super().__init__(game)
+        self._menu = Menu()
+        super().__init__(game, annots={"#": (Colors.BLACK.value, 0), "!": (Colors.BLACK.value, 2)})
+
+    def update_buttons(self, last_move=None):
+        super().update_buttons(last_move)
+
+    def write(self, text, pos, cols=1):
+        cell_height = Game_sizes.height.value // self._game.cols()
+        cell_width = Game_sizes.width.value // self._game.rows()
+
+        x, y = pos        
+        set_color(Colors.WHITE.value)
+        draw_rect((x * cell_width + 1, y * cell_height + 1), (cols * cell_width - 2, cell_height - 2))
+        
+        last = text[-1:]
+        if cols == 1 and last in self._annots:
+            color, stroke = self._annots[last]
+            set_color(color, stroke)
+            draw_circle((x * cell_width + cell_width / 2, y * cell_height + cell_width / 2), min(cell_width, cell_height) / 2 - 2)
+            text = text[:-1]
+        
+        chars = max(1, len(text))
+        fsize = min(0.75 * cell_height, 1.5 * cols * cell_width / chars)
+        center = (x * cell_width + cols * cell_width/2, y * cell_height + cell_height/2)
+        set_color(Colors.BLACK.value)
+        draw_text(text, center, fsize)
+
+    def tick(self):
+        if self._menu.selected is None:
+            clear_canvas(Colors.WHITE.value)
+            difficulty = self._menu.draw()
+            if difficulty is not None:
+                self._game.start(difficulty)
+                self.update_buttons()
+                return
+        else:
+            if key_pressed("n"):
+                self._game.play(0, 0, "new")
+                self.update_buttons()
+            if key_pressed("v"):
+                self._game.play(0, 0, "solution")
+                self.update_buttons()
+            if key_pressed("c"):
+                self._game.play(0, 0, "check")
+                self.update_buttons()
+
+            game = self._game
+            mouse_x, mouse_y = mouse_pos()
+            x, y = mouse_x // Game_sizes.width.value, mouse_y // Game_sizes.height.value
+            released = set(previous_keys()) - set(current_keys())
+            if game.finished():
+                # TODO implementare alert "retry? (30s)"
+                return
+            if "Escape" in released:  # "Escape" key released
+                self._menu.reset()
+                return
+            for k, v in self._actions.items():
+                if k in released and y < game.rows():
+                    game.play(x, y, v)
+                    self.update_buttons((x, y))

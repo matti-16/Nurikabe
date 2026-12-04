@@ -33,25 +33,25 @@ class Menu():
 
         if mouse_clicked():
             mouse = mouse_pos()
-            for difficulty, rect in DIFFICULTIES:
-                if _isin(mouse, rect):
+            for difficulty, rect in self.DIFFICULTIES:
+                if self._isin(mouse, rect):
                     self._selected = difficulty
                     print(f"Diff selected: {difficulty}")
 
         mouse = mouse_pos()
-        for difficulty, rect in DIFFICULTIES:
-            hoveerd = _isin(mouse, rect)
+        for difficulty, rect in self.DIFFICULTIES:
+            hovered = self._isin(mouse, rect)
             
             rx, ry, rw, rh = rect
 
-            set_color(Colors.BLUE.value if hovered or difficulty == selected else Colors.GRAY.value)
+            set_color(Colors.BLUE.value if hovered or difficulty == self._selected else Colors.GRAY.value)
             draw_rect((rx, ry), (rw, rh))
 
-            set_color(Colors.WHITE.value if hovered or difficulty == selected else Colors.BLACK.value)
+            set_color(Colors.WHITE.value if hovered or difficulty == self._selected else Colors.BLACK.value)
             draw_text(difficulty, (rx + rw // 2, ry + rh // 2), 28)
 
-        if selected:
+        if self._selected:
             set_color(Colors.BLACK.value)
-            draw_text(f"Selected: {selected}", (self._width // 2, 430), 22)
+            draw_text(f"Selected: {self._selected}", (self._width // 2, 430), 22)
         
-        return selected
+        return self._selected
