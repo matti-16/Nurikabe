@@ -3,7 +3,9 @@ from enum import Enum
 class Game_sizes(Enum):
     width = 500
     height = 500
-    size = (500, 500)
+    header = 40
+    footer = 40
+    size = (500, 580)
 
 class Colors(Enum):
     WHITE = (255, 255, 255)

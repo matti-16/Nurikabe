@@ -56,6 +56,8 @@ class NurikabeGame(BoardGame):
             self._solved = self._message == ""
             if self._solved:
                 self._score += 2
+            else:
+                self._score -= 1
             return
         if action == "solution":
             self.show_solution()
@@ -99,7 +101,7 @@ class NurikabeGame(BoardGame):
         if self._shown:
             return f"Solution shown (-2) | Score: {self._score}"
         if self._message:
-            return self._message
+            return f"{self._message} (-1) | Score: {self._score}"
         return f"{self._difficulty} - Score: {self._score}"
 
     def show_solution(self):
@@ -167,15 +169,39 @@ class NurikabeGui(BoardGameGui):
         super().__init__(game, annots={"#": (Colors.BLACK.value, 0), "!": (Colors.BLACK.value, 2)})
 
     def update_buttons(self, last_move=None):
-        super().update_buttons(last_move)
+        width, height = Game_sizes.width.value, Game_sizes.height.value
+        header, footer = Game_sizes.header.value, Game_sizes.footer.value
+        cols, rows = self._game.cols(), self._game.rows()
+
+        clear_canvas(Colors.BLACK.value)
+        set_color(Colors.WHITE.value)
+        draw_rect((0, 0), (width, header))
+        draw_rect((0, header + height), (width, footer))
+
+        for y in range(rows):
+            for x in range(cols):
+                self.write(self._game.read(x, y), (x, y))
+
+        status = self._game.status()
+        set_color(Colors.BLACK.value)
+        status_size = int(min(20, 1.5 * width / max(1, len(status))))
+        draw_text(status, (width / 2, header / 2), status_size)
+
+        legend_y = header + height + footer / 2
+        legend = ("N: nuovo puzzle", "ESC: menu principale", "INVIO: invia soluzione")
+        for index, text in enumerate(legend):
+            draw_text(text, (width * (index + 0.5) / len(legend), legend_y), 12)
 
     def write(self, text, pos, cols=1):
-        cell_height = Game_sizes.height.value // self._game.cols()
-        cell_width = Game_sizes.width.value // self._game.rows()
+        cell_height = Game_sizes.height.value // self._game.rows()
+        cell_width = Game_sizes.width.value // self._game.cols()
 
         x, y = pos        
         set_color(Colors.WHITE.value)
-        draw_rect((x * cell_width + 1, y * cell_height + 1), (cols * cell_width - 2, cell_height - 2))
+        draw_rect(
+            (x * cell_width + 1, Game_sizes.header.value + y * cell_height + 1),
+            (cols * cell_width - 2, cell_height - 2),
+        )
         
         last = text[-1:]
         if cols == 1 and last in self._annots:
@@ -183,20 +209,26 @@ class NurikabeGui(BoardGameGui):
             if last == "#":
                 set_color(Colors.BLACK.value)
                 draw_rect(
-                    (x * cell_width + 1, y * cell_height + 1),
+                    (x * cell_width + 1, Game_sizes.header.value + y * cell_height + 1),
                     (cell_width - 2, cell_height - 2),
                 )
             else:
                 color, stroke = self._annots[last]
                 set_color(color, stroke)
                 draw_circle(
-                    (x * cell_width + cell_width / 2, y * cell_height + cell_width / 2),
+                    (
+                        x * cell_width + cell_width / 2,
+                        Game_sizes.header.value + y * cell_height + cell_width / 2,
+                    ),
                     min(cell_width, cell_height) / 2 - 2,
                 )
         
         chars = max(1, len(text))
         fsize = min(0.75 * cell_height, 1.5 * cols * cell_width / chars)
-        center = (x * cell_width + cols * cell_width/2, y * cell_height + cell_height/2)
+        center = (
+            x * cell_width + cols * cell_width / 2,
+            Game_sizes.header.value + y * cell_height + cell_height / 2,
+        )
         set_color(Colors.BLACK.value)
         draw_text(text, center, fsize)
 
@@ -215,7 +247,7 @@ class NurikabeGui(BoardGameGui):
             if key_pressed("v"):
                 self._game.play(0, 0, "solution")
                 self.update_buttons()
-            if key_pressed("c"):
+            if key_pressed("Enter") or key_pressed("c"):
                 self._game.play(0, 0, "check")
                 self.update_buttons()
 
@@ -223,7 +255,8 @@ class NurikabeGui(BoardGameGui):
             mouse_x, mouse_y = mouse_pos()
             
             x = mouse_x * game.cols() // Game_sizes.width.value
-            y = mouse_y * game.rows() // Game_sizes.height.value
+            board_y = mouse_y - Game_sizes.header.value
+            y = board_y * game.rows() // Game_sizes.height.value
             released = set(previous_keys()) - set(current_keys())
             if game.finished():
                 # TODO implementare alert "retry? (30s)"
