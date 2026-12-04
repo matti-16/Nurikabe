@@ -211,7 +211,9 @@ class NurikabeGui(BoardGameGui):
 
             game = self._game
             mouse_x, mouse_y = mouse_pos()
-            x, y = mouse_x // Game_sizes.width.value, mouse_y // Game_sizes.height.value
+            
+            x = mouse_x * game.cols() // Game_sizes.width.value
+            y = mouse_y * game.rows() // Game_sizes.height.value
             released = set(previous_keys()) - set(current_keys())
             if game.finished():
                 # TODO implementare alert "retry? (30s)"
@@ -219,7 +221,9 @@ class NurikabeGui(BoardGameGui):
             if "Escape" in released:  # "Escape" key released
                 self._menu.reset()
                 return
+            
             for k, v in self._actions.items():
-                if k in released and y < game.rows():
-                    game.play(x, y, v)
-                    self.update_buttons((x, y))
+                if k in released and 0 <= x < game.cols() and 0 <= y < game.rows():
+                   game.play(x, y, v)
+                   self.update_buttons((x, y))
+
